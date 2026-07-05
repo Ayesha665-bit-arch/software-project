@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Solar Monitor{% endblock %}</title>
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- Toast system container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-container">
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">☀️</div>
+                <div class="brand-name">SolarSphere</div>
+            </div>
+
+            <ul class="sidebar-nav">
+                <li class="sidebar-nav-item {% if request.path == '/dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">
+                        <span>📊</span> Dashboard
+                    </a>
+                </li>
+                <li class="sidebar-nav-item {% if request.path == '/readings' %}active{% endif %}">
+                    <a href="{{ url_for('readings') }}">
+                        <span>📝</span> Log Readings
+                    </a>
+                </li>
+                <li class="sidebar-nav-item {% if request.path == '/analytics' %}active{% endif %}">
+                    <a href="{{ url_for('analytics') }}">
+                        <span>📈</span> Analytics
+                    </a>
+                </li>
+                <li class="sidebar-nav-item {% if request.path == '/savings' %}active{% endif %}">
+                    <a href="{{ url_for('savings') }}">
+                        <span>💰</span> Financials
+                    </a>
+                </li>
+                <li class="sidebar-nav-item {% if request.path == '/alerts' %}active{% endif %}">
+                    <a href="{{ url_for('alerts') }}">
+                        <span>🔔</span> Alerts
+                    </a>
+                </li>
+                <li class="sidebar-nav-item {% if request.path == '/settings' %}active{% endif %}">
+                    <a href="{{ url_for('settings') }}">
+                        <span>⚙️</span> Settings
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                {% if g.user %}
+                <div class="user-badge">
+                    <div class="user-avatar">
+                        {{ g.user.email[0].upper() }}
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">{{ g.user.email.split('@')[0] }}</div>
+                        <div class="user-role">Premium User</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <span>🚪</span> Log Out
+                </a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+
+            <!-- Dynamic Page Header -->
+            <header class="top-header">
+                <div class="mobile-header-wrapper" style="display: flex; align-items: center; gap: 1rem;">
+                    <button class="mobile-nav-toggle">☰</button>
+                    <div class="page-title">
+                        <h1>{% block page_title %}{% endblock %}</h1>
+                        <p>{% block page_subtitle %}{% endblock %}</p>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <a href="{{ url_for('alerts') }}" class="notification-bell">
+                        <span>🔔</span>
+                        {% if unread_alerts_count > 0 %}
+                        <span class="notification-badge">{{ unread_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </header>
+
+            <!-- Page Flash Messages Block -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+            {% endif %}
+            {% endwith %}
+
+            <!-- Main Block content -->
+            {% block content %}{% endblock %}
+
+        </main>
+    </div>
+
+    <!-- General scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

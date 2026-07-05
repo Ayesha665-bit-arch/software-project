@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configure Solar System - SolarSphere</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-wrapper" style="background: radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.4) 0%, rgba(11, 15, 25, 0.95) 90%);">
+
+    <!-- Toast container for client warnings -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="glass-card" style="width: 100%; max-width: 520px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+        <div class="auth-header" style="margin-bottom: 1.5rem;">
+            <div class="auth-logo" style="margin-bottom: 0.25rem;">☀️</div>
+            <h1 class="auth-title">Solar Configuration</h1>
+            <p class="auth-subtitle">Define your system profile details to get started</p>
+        </div>
+        
+        <!-- Stepper Indicator -->
+        <div class="stepper">
+            <div class="step-item active" id="step-indicator-1">
+                <div class="step-bubble">1</div>
+                <div class="step-label">Basics</div>
+            </div>
+            <div class="step-item" id="step-indicator-2">
+                <div class="step-bubble">2</div>
+                <div class="step-label">Capacity</div>
+            </div>
+            <div class="step-item" id="step-indicator-3">
+                <div class="step-bubble">3</div>
+                <div class="step-label">Tariff & Battery</div>
+            </div>
+        </div>
+
+        <form id="onboarding-form" action="{{ url_for('onboarding') }}" method="POST">
+            
+            <!-- STEP 1 CONTENT -->
+            <div class="step-content-box active" id="step-box-1">
+                <div class="form-group">
+                    <label for="system_name" class="form-label">System Name</label>
+                    <input type="text" id="system_name" name="system_name" class="form-control" placeholder="e.g. SunnyRoof Pro" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="location" class="form-label">Location / City</label>
+                    <input type="text" id="location" name="location" class="form-control" placeholder="e.g. San Francisco, CA" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="installation_date" class="form-label">Installation Date</label>
+                    <input type="date" id="installation_date" name="installation_date" class="form-control" required>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next: Capacity Details ➔</button>
+                </div>
+            </div>
+            
+            <!-- STEP 2 CONTENT -->
+            <div class="step-content-box" id="step-box-2">
+                <div class="form-group">
+                    <label for="panels_count" class="form-label">Number of Panels</label>
+                    <input type="number" id="panels_count" name="panels_count" class="form-control" placeholder="e.g. 16" min="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="capacity_kw" class="form-label">Total System Capacity (kW)</label>
+                    <input type="number" id="capacity_kw" name="capacity_kw" class="form-control" placeholder="e.g. 6.4" step="0.01" min="0.1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="system_cost" class="form-label">Total Installation Capital Cost ($)</label>
+                    <input type="number" id="system_cost" name="system_cost" class="form-control" placeholder="e.g. 12500" step="0.01" min="0.0" required>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="nextStep(1)">⬅ Back</button>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(3)">Next: Energy Settings ➔</button>
+                </div>
+            </div>
+            
+            <!-- STEP 3 CONTENT -->
+            <div class="step-content-box" id="step-box-3">
+                <div class="form-group">
+                    <label for="tariff_rate" class="form-label">Electricity Tariff Rate ($ per kWh)</label>
+                    <input type="number" id="tariff_rate" name="tariff_rate" class="form-control" placeholder="e.g. 0.28" step="0.001" min="0.001" required>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Used to calculate daily consumption offset savings</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="has_battery" class="form-label">Battery Installed?</label>
+                    <select id="has_battery" name="has_battery" class="form-control form-select" onchange="toggleBatteryInput()" required>
+                        <option value="false">No Battery Backup</option>
+                        <option value="true">Yes, Battery Installed</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="battery-capacity-group" style="display: none;">
+                    <label for="battery_capacity_kwh" class="form-label">Battery Capacity (kWh)</label>
+                    <input type="number" id="battery_capacity_kwh" name="battery_capacity_kwh" class="form-control" placeholder="e.g. 13.5" step="0.01" min="0.1">
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="nextStep(2)">⬅ Back</button>
+                    <button type="submit" class="btn btn-primary">Complete Onboarding 🚀</button>
+                </div>
+            </div>
+            
+        </form>
+    </div>
+
+    <!-- Stepper Controls JS Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Set default date to today
+        document.getElementById('installation_date').valueAsDate = new Date();
+        
+        function toggleBatteryInput() {
+            const hasBattery = document.getElementById('has_battery').value === 'true';
+            const group = document.getElementById('battery-capacity-group');
+            const input = document.getElementById('battery_capacity_kwh');
+            
+            if (hasBattery) {
+                group.style.display = 'block';
+                input.setAttribute('required', 'required');
+            } else {
+                group.style.display = 'none';
+                input.removeAttribute('required');
+                input.value = '';
+            }
+        }
+        
+        function nextStep(stepNumber) {
+            // Simple validation check for active inputs before switching steps
+            const activeBox = document.querySelector('.step-content-box.active');
+            const inputs = activeBox.querySelectorAll('input, select');
+            let valid = true;
+            
+            inputs.forEach(input => {
+                if (input.hasAttribute('required') && !input.value) {
+                    valid = false;
+                    input.style.borderColor = 'var(--accent-red)';
+                } else {
+                    input.style.borderColor = 'var(--border-glass)';
+                }
+            });
+            
+            if (!valid) {
+                showToast("Please fill in all required settings for this step.", "warning");
+                return;
+            }
+            
+            // Toggle step box displays
+            document.querySelectorAll('.step-content-box').forEach(box => box.classList.remove('active'));
+            document.getElementById(`step-box-${stepNumber}`).classList.add('active');
+            
+            // Toggle indicator status
+            document.querySelectorAll('.step-item').forEach((item, index) => {
+                const idx = index + 1;
+                item.classList.remove('active', 'completed');
+                if (idx < stepNumber) {
+                    item.classList.add('completed');
+                } else if (idx === stepNumber) {
+                    item.classList.add('active');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

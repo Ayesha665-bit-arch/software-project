@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts - SolarSphere{% endblock %}
+
+{% block page_title %}Alerts & Goals{% endblock %}
+{% block page_subtitle %}Manage production goals and view notification history{% endblock %}
+
+{% block content %}
+<div class="grid-dashboard">
+    <!-- Set Monthly Goals Form -->
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Target Goal Manager</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Define generation thresholds for each month to audit performance milestones.</p>
+            
+            <form action="{{ url_for('set_goal') }}" method="POST">
+                <div class="form-group">
+                    <label for="month" class="form-label">Select Month</label>
+                    <input type="month" id="month" name="month" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="production_goal_kwh" class="form-label">Production Target (kWh)</label>
+                    <input type="number" id="production_goal_kwh" name="production_goal_kwh" class="form-control" placeholder="e.g. 450" step="0.1" min="1" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full" style="margin-top: 0.5rem;">Set Production Goal 🎯</button>
+            </form>
+        </div>
+        
+        <!-- Display Current Active Goal -->
+        <div style="border-top: 1px solid var(--border-glass); padding-top: 1.25rem; margin-top: 1.5rem;">
+            <span style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">CURRENT MONTH TARGET</span>
+            {% if current_goal %}
+            <span style="font-size: 1.2rem; font-weight: 700; color: var(--accent-yellow);">
+                {{ "%.1f"|format(current_goal.production_goal_kwh) }} kWh
+            </span>
+            <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">({{ current_goal.month_year }})</span>
+            {% else %}
+            <span style="font-size: 1rem; color: var(--text-muted); font-weight: 500;">No goal set for this month</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Notification Alerts Log List -->
+    <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h2 style="font-size: 1.15rem; font-weight: 700;">System Log History</h2>
+            <button id="mark-all-read" class="btn btn-secondary btn-sm" style="font-size: 0.8rem;">✔️ Mark All Read</button>
+        </div>
+        
+        <div class="alerts-list" style="max-height: 400px; overflow-y: auto; padding-right: 0.25rem;">
+            {% if alerts %}
+                {% for alert in alerts %}
+                <div class="alert-item {{ alert.type }} {% if not alert.is_read %}unread{% endif %}" data-alert-id="{{ alert.id }}" style="cursor: pointer;" title="{% if not alert.is_read %}Click to mark as read{% endif %}">
+                    <div class="alert-icon-box">
+                        {% if alert.type == 'goal_reached' %}🏆{% elif alert.type == 'low_production' %}⚠️{% else %}ℹ️{% endif %}
+                    </div>
+                    <div class="alert-body">
+                        <div class="alert-title-row">
+                            <span class="alert-title">{{ alert.title }}</span>
+                            <span class="alert-time">{{ alert.created_at.strftime('%b %d, %H:%M') }}</span>
+                        </div>
+                        <p class="alert-message">{{ alert.message }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 4rem 0; color: var(--text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎉</div>
+                    <p style="font-weight: 600;">No alerts generated yet</p>
+                    <p style="font-size: 0.8rem; margin-top: 0.25rem;">Your system is running smoothly!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Prefill target month field with current month
+    const today = new Date();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const yyyy = today.getFullYear();
+    document.getElementById('month').value = `${yyyy}-${mm}`;
+</script>
+{% endblock %}

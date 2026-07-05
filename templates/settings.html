@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - SolarSphere{% endblock %}
+
+{% block page_title %}Account Settings{% endblock %}
+{% block page_subtitle %}Manage system attributes, login parameters, and data logs{% endblock %}
+
+{% block content %}
+<div class="grid-dashboard">
+    <!-- Solar System Specifications Form -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;">System Specifications</h2>
+        
+        <form action="{{ url_for('settings') }}" method="POST">
+            <input type="hidden" name="action" value="system_profile">
+            
+            <div class="form-group">
+                <label for="system_name" class="form-label">System Name</label>
+                <input type="text" id="system_name" name="system_name" class="form-control" value="{{ system.system_name }}" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="panels_count" class="form-label">Number of Panels</label>
+                    <input type="number" id="panels_count" name="panels_count" class="form-control" value="{{ system.panels_count }}" min="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="capacity_kw" class="form-label">Total Capacity (kW)</label>
+                    <input type="number" id="capacity_kw" name="capacity_kw" class="form-control" value="{{ system.capacity_kw }}" step="0.01" min="0.1" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="location" class="form-label">Location / City</label>
+                    <input type="text" id="location" name="location" class="form-control" value="{{ system.location }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tariff_rate" class="form-label">Electricity Tariff Rate ($ per kWh)</label>
+                    <input type="number" id="tariff_rate" name="tariff_rate" class="form-control" value="{{ system.tariff_rate }}" step="0.001" min="0.001" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="system_cost" class="form-label">Total Installation Capital Cost ($)</label>
+                    <input type="number" id="system_cost" name="system_cost" class="form-control" value="{{ system.system_cost }}" step="0.01" min="0.0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="has_battery" class="form-label">Battery Backup Installed?</label>
+                    <select id="has_battery" name="has_battery" class="form-control form-select" onchange="toggleBatteryInput()" required>
+                        <option value="false" {% if not system.has_battery %}selected{% endif %}>No Battery</option>
+                        <option value="true" {% if system.has_battery %}selected{% endif %}>Yes, Battery Installed</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group" id="battery-capacity-group" style="display: {% if system.has_battery %}block{% else %}none{% endif %};">
+                <label for="battery_capacity_kwh" class="form-label">Battery Capacity (kWh)</label>
+                <input type="number" id="battery_capacity_kwh" name="battery_capacity_kwh" class="form-control" value="{{ system.battery_capacity_kwh or '' }}" step="0.01" min="0.1">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; float: right;">Update Specifications ⚙️</button>
+        </form>
+    </div>
+    
+    <!-- User Login & Data Settings -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <!-- Account Logins settings -->
+        <div class="glass-card">
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;">Login Settings</h2>
+            
+            <form action="{{ url_for('settings') }}" method="POST">
+                <input type="hidden" name="action" value="credentials">
+                
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" value="{{ g.user.email }}" required autocomplete="email">
+                </div>
+                
+                <div class="form-group">
+                    <label for="old_password" class="form-label">Old Password</label>
+                    <input type="password" id="old_password" name="old_password" class="form-control" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                
+                <div class="form-group">
+                    <label for="new_password" class="form-label">New Password</label>
+                    <input type="password" id="new_password" name="new_password" class="form-control" placeholder="••••••••" autocomplete="new-password">
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; float: right;">Update Login Details 🔒</button>
+            </form>
+        </div>
+        
+        <!-- CSV Export & Purge System buttons -->
+        <div class="glass-card">
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Data Actions</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Download backups of your historical logs or wipe records permanently.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <!-- Download CSV Export -->
+                <a href="{{ url_for('export_data') }}" class="btn btn-secondary btn-full" style="text-align: left; justify-content: flex-start;">
+                    <span>📥</span> Export Historical Data (CSV)
+                </a>
+                
+                <!-- Delete Account Trigger -->
+                <button type="button" class="btn btn-danger btn-full" id="delete-account-btn" style="text-align: left; justify-content: flex-start;">
+                    <span>⚠️</span> Permanent Account Purge
+                </button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Account Deletion Confirmation Modal popup -->
+<div class="modal" id="delete-modal">
+    <div class="modal-content glass-card" style="padding:0; border: 1px solid var(--accent-red-glow);">
+        <div class="modal-header">
+            <h3 class="modal-title" style="color: var(--accent-red);">Permanent Account Purge</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('delete_account') }}" method="POST">
+            <div class="modal-body">
+                <p style="font-size: 0.9rem; color: var(--text-primary); margin-bottom: 1rem; line-height: 1.5;">
+                    Warning: This action is irreversible. It will permanently delete your account profile, system details, and all historical energy log readings.
+                </p>
+                <div class="form-group">
+                    <label for="confirm_pass" class="form-label">Input password to verify identity</label>
+                    <input type="password" id="confirm_pass" name="password" class="form-control" required placeholder="••••••••">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger">Wipe My Account ⚠️</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleBatteryInput() {
+        const hasBattery = document.getElementById('has_battery').value === 'true';
+        const group = document.getElementById('battery-capacity-group');
+        const input = document.getElementById('battery_capacity_kwh');
+        
+        if (hasBattery) {
+            group.style.display = 'block';
+            input.setAttribute('required', 'required');
+        } else {
+            group.style.display = 'none';
+            input.removeAttribute('required');
+            input.value = '';
+        }
+    }
+    
+    // Modal script
+    const deleteBtn = document.getElementById('delete-account-btn');
+    const deleteModal = document.getElementById('delete-modal');
+    
+    if (deleteBtn && deleteModal) {
+        deleteBtn.addEventListener('click', () => {
+            deleteModal.classList.add('active');
+        });
+    }
+    
+    function closeModal() {
+        if (deleteModal) {
+            deleteModal.classList.remove('active');
+        }
+    }
+    
+    // Close modal on escape or background click
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+    
+    if (deleteModal) {
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeModal();
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Log Readings - SolarSphere{% endblock %}
+
+{% block page_title %}Log Solar Readings{% endblock %}
+{% block page_subtitle %}Add manual entry or upload inverter logs{% endblock %}
+
+{% block content %}
+<div class="grid-dashboard">
+    <!-- Log Entries Form & Drag and Drop -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <!-- Manual Daily Input Form -->
+        <div class="glass-card">
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;">Manual Log Entry</h2>
+            
+            <form action="{{ url_for('add_reading') }}" method="POST">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date" class="form-label">Reading Date</label>
+                        <input type="date" id="date" name="date" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="production_kwh" class="form-label">Solar Production (kWh)</label>
+                        <input type="number" id="production_kwh" name="production_kwh" class="form-control" placeholder="e.g. 24.5" step="0.01" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="consumption_kwh" class="form-label">Home Consumption (kWh)</label>
+                        <input type="number" id="consumption_kwh" name="consumption_kwh" class="form-control" placeholder="e.g. 18.2" step="0.01" min="0" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="export_kwh" class="form-label">Exported to Grid (kWh)</label>
+                        <input type="number" id="export_kwh" name="export_kwh" class="form-control" placeholder="e.g. 10.5" step="0.01" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="import_kwh" class="form-label">Imported from Grid (kWh)</label>
+                        <input type="number" id="import_kwh" name="import_kwh" class="form-control" placeholder="e.g. 4.2" step="0.01" min="0" required>
+                    </div>
+                    
+                    {% if g.user.solar_system.has_battery %}
+                    <div class="form-group">
+                        <label for="battery_charge_kwh" class="form-label">Battery Charge (kWh)</label>
+                        <input type="number" id="battery_charge_kwh" name="battery_charge_kwh" class="form-control" placeholder="e.g. 8.4" step="0.01" min="0">
+                    </div>
+                    {% else %}
+                    <div class="form-group" style="visibility: hidden; height: 0; margin: 0;">
+                        <input type="hidden" name="battery_charge_kwh" value="0.0">
+                    </div>
+                    {% endif %}
+                </div>
+                
+                {% if g.user.solar_system.has_battery %}
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="battery_discharge_kwh" class="form-label">Battery Discharge (kWh)</label>
+                        <input type="number" id="battery_discharge_kwh" name="battery_discharge_kwh" class="form-control" placeholder="e.g. 6.1" step="0.01" min="0">
+                    </div>
+                    <div class="form-group" style="visibility: hidden;"></div>
+                </div>
+                {% else %}
+                <input type="hidden" name="battery_discharge_kwh" value="0.0">
+                {% endif %}
+                
+                <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem; float: right;">Save Reading 📝</button>
+            </form>
+        </div>
+        
+    </div>
+    
+    <!-- Drag & Drop Inverter CSV Import Widget -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-card">
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Inverter Sync (CSV)</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Sync your system easily by dragging and dropping your solar inverter export log file.</p>
+            
+            <form id="csv-upload-form" action="{{ url_for('upload_csv') }}" method="POST" enctype="multipart/form-data">
+                <div class="csv-drop-zone" id="csv-drop-zone">
+                    <div class="csv-drop-icon">📤</div>
+                    <p style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.25rem;">Drag & drop your CSV log file</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted);">or click to browse local files</p>
+                    <input type="file" name="file" id="csv-file" class="csv-file-input" accept=".csv">
+                </div>
+            </form>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-glass); padding-top: 1rem; margin-top: 1rem;">
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">Need a reference file?</span>
+                <a href="{{ url_for('download_template') }}" class="btn btn-secondary btn-sm" style="font-size: 0.8rem;">📥 Download Template</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historical Logs Grid -->
+<div class="glass-card" style="margin-top: 1.5rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;">Logged Historical Readings</h2>
+    <div style="overflow-x: auto; width: 100%;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--border-glass); color: var(--text-secondary);">
+                    <th style="padding: 0.75rem 1rem;">Date</th>
+                    <th style="padding: 0.75rem 1rem;">Production</th>
+                    <th style="padding: 0.75rem 1rem;">Consumption</th>
+                    <th style="padding: 0.75rem 1rem;">Export</th>
+                    <th style="padding: 0.75rem 1rem;">Import</th>
+                    {% if g.user.solar_system.has_battery %}
+                    <th style="padding: 0.75rem 1rem;">Battery Charge</th>
+                    <th style="padding: 0.75rem 1rem;">Battery Discharge</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% if readings %}
+                    {% for reading in readings %}
+                    <tr style="border-bottom: 1px solid var(--border-glass); transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-tertiary)'" onmouseout="this.style.backgroundColor='transparent'">
+                        <td style="padding: 0.75rem 1rem; font-weight: 600;">{{ reading.date.strftime('%Y-%m-%d') }}</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-yellow);">{{ "%.2f"|format(reading.production_kwh) }} kWh</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-purple);">{{ "%.2f"|format(reading.consumption_kwh) }} kWh</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-green);">{{ "%.2f"|format(reading.export_kwh) }} kWh</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-red);">{{ "%.2f"|format(reading.import_kwh) }} kWh</td>
+                        {% if g.user.solar_system.has_battery %}
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-blue);">{{ "%.2f"|format(reading.battery_charge_kwh) }} kWh</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--accent-blue);">{{ "%.2f"|format(reading.battery_discharge_kwh) }} kWh</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem 0; color: var(--text-muted);">
+                            <span>📑</span> No data logged yet. Add your first reading above!
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set default date to yesterday/today
+    document.getElementById('date').valueAsDate = new Date(Date.now() - 86400000); // default to yesterday
+
+    // Drag-and-drop CSV upload logic
+    const dropZone = document.getElementById('csv-drop-zone');
+    const fileInput = document.getElementById('csv-file');
+    const uploadForm = document.getElementById('csv-upload-form');
+
+    if (dropZone && fileInput && uploadForm) {
+        // Dragover highlight
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        // Dragleave remove highlight
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        // Handle drop event
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+
+            if (files.length > 0 && files[0].name.endsWith('.csv')) {
+                fileInput.files = files;
+                showToast("File loaded. Uploading...", "info");
+                uploadForm.submit();
+            } else {
+                showToast("Please drop a valid .csv file.", "error");
+            }
+        });
+
+        // Handle browse click
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                showToast("File selected. Uploading...", "info");
+                uploadForm.submit();
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - SolarSphere{% endblock %}
+
+{% block extra_head %}
+<!-- Load Chart.js from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .filter-tabs {
+        display: flex;
+        gap: 0.5rem;
+        background: var(--bg-secondary);
+        padding: 0.35rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-glass);
+    }
+    .filter-btn {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        padding: 0.5rem 1rem;
+        font-family: var(--font-sans);
+        font-weight: 600;
+        font-size: 0.85rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .filter-btn:hover {
+        color: var(--text-primary);
+    }
+    .filter-btn.active {
+        color: #000;
+        background: var(--accent-yellow);
+        box-shadow: 0 4px 12px var(--accent-yellow-glow);
+    }
+    
+    .seasonal-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .season-card {
+        background: rgba(10, 15, 25, 0.3);
+        border: 1px solid var(--border-glass);
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+    }
+    
+    @media (max-width: 768px) {
+        .seasonal-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block page_title %}Production Analytics{% endblock %}
+{% block page_subtitle %}Advanced trends and seasonal metrics overview{% endblock %}
+
+{% block content %}
+<!-- Filtering & Controls header -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 700;">System Trends</h2>
+    <div class="filter-tabs">
+        <button class="filter-btn active" data-range="daily">Daily</button>
+        <button class="filter-btn" data-range="weekly">Weekly</button>
+        <button class="filter-btn" data-range="monthly">Monthly</button>
+        <button class="filter-btn" data-range="yearly">Yearly</button>
+    </div>
+</div>
+
+<!-- Primary Chart Container -->
+<div class="glass-card" style="height: 400px; position: relative; margin-bottom: 2rem; padding: 1.5rem 1rem 1rem;">
+    <canvas id="analyticsChart" style="width: 100%; height: 100%;"></canvas>
+</div>
+
+<!-- Highlight Milestone Cards -->
+<div class="grid-dashboard" style="grid-template-columns: 2fr 3fr;">
+    <!-- Best production day milestones -->
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <h3 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.75rem;">Peak Production Day</h3>
+        {% if best_day %}
+            <div style="font-size: 2.25rem; font-weight: 800; color: var(--accent-yellow); filter: drop-shadow(0 0 10px var(--accent-yellow-glow));">
+                {{ "%.1f"|format(best_day.production_kwh) }} <span style="font-size: 1rem; color: var(--text-primary);">kWh</span>
+            </div>
+            <div style="font-size: 0.95rem; font-weight: 600; margin-top: 0.5rem;">
+                📅 {{ best_day.date.strftime('%A, %B %d, %Y') }}
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4;">
+                This day represents your system's highest recorded historical output, operating at maximum efficiency.
+            </p>
+        {% else %}
+            <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-muted);">
+                Pending Log Data...
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                Milestones will be computed as soon as you log solar readings.
+            </p>
+        {% endif %}
+    </div>
+    
+    <!-- Seasonal production averages -->
+    <div class="glass-card">
+        <h3 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Seasonal Production Averages</h3>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Calculated based on daily averages (kWh) of logged readings in each season.</p>
+        
+        <div class="seasonal-grid">
+            <div class="season-card">
+                <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">🌸</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">SPRING</div>
+                <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-yellow);">
+                    {{ "%.1f"|format(seasonal_averages.Spring) }} kWh
+                </div>
+            </div>
+            
+            <div class="season-card">
+                <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">☀️</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">SUMMER</div>
+                <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-yellow);">
+                    {{ "%.1f"|format(seasonal_averages.Summer) }} kWh
+                </div>
+            </div>
+            
+            <div class="season-card">
+                <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">🍁</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">AUTUMN</div>
+                <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-yellow);">
+                    {{ "%.1f"|format(seasonal_averages.Autumn) }} kWh
+                </div>
+            </div>
+            
+            <div class="season-card">
+                <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">❄️</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">WINTER</div>
+                <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-yellow);">
+                    {{ "%.1f"|format(seasonal_averages.Winter) }} kWh
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

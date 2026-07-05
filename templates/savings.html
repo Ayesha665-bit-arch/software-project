@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Financials - SolarSphere{% endblock %}
+
+{% block page_title %}Savings & Financials{% endblock %}
+{% block page_subtitle %}Audit return on investment and environmental indicators{% endblock %}
+
+{% block content %}
+<!-- Grid Financial Metric Counters -->
+<div class="grid-metrics" style="margin-bottom: 2rem;">
+    <!-- All-Time Savings -->
+    <div class="glass-card metric-card">
+        <div class="metric-info">
+            <h3>All-Time Savings</h3>
+            <div class="metric-value" style="color: var(--accent-green); filter: drop-shadow(0 0 10px var(--accent-green-glow));">
+                <span class="animate-counter" data-target-value="{{ total_savings }}" data-prefix="$" data-decimals="2">$0.00</span>
+            </div>
+            <div class="metric-trend">
+                <span style="color: var(--text-muted);">TARIFF OFFSET + FEED-IN</span>
+            </div>
+        </div>
+        <div class="metric-icon green">💰</div>
+    </div>
+    
+    <!-- Total Production -->
+    <div class="glass-card metric-card">
+        <div class="metric-info">
+            <h3>Total Generation</h3>
+            <div class="metric-value">
+                <span class="animate-counter" data-target-value="{{ total_prod }}" data-suffix=" kWh" data-decimals="1">0.0 kWh</span>
+            </div>
+            <div class="metric-trend">
+                <span style="color: var(--text-muted);">ALL-TIME LOGGED</span>
+            </div>
+        </div>
+        <div class="metric-icon yellow">☀️</div>
+    </div>
+    
+    <!-- CO2 Offsets -->
+    <div class="glass-card metric-card">
+        <div class="metric-info">
+            <h3>Carbon Offset</h3>
+            <div class="metric-value" style="color: var(--accent-blue); filter: drop-shadow(0 0 10px var(--accent-blue-glow));">
+                <span class="animate-counter" data-target-value="{{ co2_offset_kg }}" data-suffix=" kg" data-decimals="1">0.0 kg</span>
+            </div>
+            <div class="metric-trend">
+                <span style="color: var(--text-muted);">EPA STANDARD: 0.409kg/kWh</span>
+            </div>
+        </div>
+        <div class="metric-icon blue">🍃</div>
+    </div>
+</div>
+
+<!-- Payback Calculator Grid -->
+<div class="grid-dashboard">
+    <!-- Capital Cost Recovery -->
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Payback Calculator</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Monitor the capital cost recovery progress of your solar hardware installation.</p>
+            
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">Cost Recovered</span>
+                <span style="font-weight: 700; font-size: 1.5rem; color: var(--accent-green);">
+                    {{ "%.1f"|format(pct_recovered) }}%
+                </span>
+            </div>
+            
+            <!-- Recovery Progress Bar -->
+            <div class="savings-progress-bar">
+                <div class="savings-progress-fill" data-target-width="{{ pct_recovered }}"></div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; margin-bottom: 1.5rem;">
+                <span>Total Cost: ${{ "%.2f"|format(system.system_cost) }}</span>
+                <span>Remaining: ${{ "%.2f"|format(remaining_balance) }}</span>
+            </div>
+        </div>
+        
+        <div style="border-top: 1px solid var(--border-glass); padding-top: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">PROJECTED TIME TO PAYBACK</span>
+                <span style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);">{{ payback_time_msg }}</span>
+            </div>
+            <div>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">AVG MONTHLY RETURN</span>
+                <span style="font-size: 1.1rem; font-weight: 700; color: var(--accent-green);">${{ "%.2f"|format(avg_monthly_savings) }}/mo</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Environment Impact Dashboard Card -->
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Environmental Impact</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">See how your clean energy contribution matches carbon sink alternatives.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <!-- Equiv 1: Trees planted -->
+                <div style="display: flex; align-items: center; gap: 1rem; background: rgba(10,15,25,0.3); padding: 0.75rem 1rem; border-radius: 12px; border: 1px solid var(--border-glass);">
+                    <div style="font-size: 1.75rem;">🌳</div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">EQUIVALENT TREES PLANTED</span>
+                        <!-- 1 tree absorbs approx 22kg CO2 per year -->
+                        <span style="font-size: 1.2rem; font-weight: 700; color: var(--accent-green);">
+                            {{ "%.1f"|format(co2_offset_kg / 22) if co2_offset_kg > 0 else "0.0" }} trees
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Equiv 2: Coal burned -->
+                <div style="display: flex; align-items: center; gap: 1rem; background: rgba(10,15,25,0.3); padding: 0.75rem 1rem; border-radius: 12px; border: 1px solid var(--border-glass);">
+                    <div style="font-size: 1.75rem;">🪨</div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">COAL BURNING AVOIDED</span>
+                        <!-- 1 kg coal burning generates approx 2.42kg CO2 -->
+                        <span style="font-size: 1.2rem; font-weight: 700; color: var(--accent-yellow);">
+                            {{ "%.1f"|format(co2_offset_kg / 2.42) if co2_offset_kg > 0 else "0.0" }} kg
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; border-top: 1px solid var(--border-glass); padding-top: 1rem; margin-top: 1rem;">
+            Environmental offsets are calculated using EPA greenhouse gas equivalencies, translating your clean generation metrics into actionable ecology comparisons.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/savings.js') }}"></script>
+{% endblock %}
